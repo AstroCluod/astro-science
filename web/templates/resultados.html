@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Análisis de Sesgo Orbital — ASTRO-SCIENCE{% endblock %}
+
+{% block extra_head %}
+<style>
+  .delta-pos { color: var(--hazard); }
+  .delta-neg { color: var(--data); }
+  .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter-btn {
+    padding: 6px 14px; border: 1px solid var(--corona);
+    background: transparent; color: var(--moonlight);
+    border-radius: 3px; cursor: pointer; font-family: var(--mono);
+    font-size: 12px; transition: all .2s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--data); border-color: var(--data); color: var(--space);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section style="padding-top: 48px;">
+    <div class="section-header">
+      <div>
+        <h1>Análisis del sesgo astrométrico</h1>
+        <p class="text-dim mt-8">
+          Cómo el sesgo de {{ data.get('resumen',{}).get('sesgo_mas', 30) }} mas de Rubin
+          desplaza la geometría de aproximación a la Tierra de cada objeto Sentry.
+        </p>
+      </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="grid-4" style="margin-bottom: 32px;">
+      {% set r = data.get('resumen', {}) %}
+      <div class="card stat-block">
+        <div class="stat-number">{{ r.get('objetos_analizados', '—') }}</div>
+        <div class="stat-label">Objetos analizados</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number orange">{{ r.get('cambios_significativos', '—') }}</div>
+        <div class="stat-label">Desplazamiento significativo</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number red">{{ r.get('criticos', '—') }}</div>
+        <div class="stat-label">Críticos (Monte Carlo masivo)</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number purple">{{ r.get('sesgo_mas', 30) }} mas</div>
+        <div class="stat-label">Corrección aplicada</div>
+      </div>
+    </div>
+
+    <!-- Metodología honesta -->
+    <div class="card" style="margin-bottom: 32px;">
+      <div class="card-title">Qué medimos y por qué</div>
+      <p style="font-size: 14px; margin-bottom: 14px;">
+        Las probabilidades de impacto absolutas (10⁻⁴ a 10⁻⁷) requieren métodos
+        semi-analíticos tipo line-of-variations que usan JPL y ESA. En su lugar medimos
+        una cantidad <strong>continua, reproducible y físicamente significativa</strong>:
+        cuántos kilómetros se desplaza la aproximación mínima a la Tierra de cada objeto
+        cuando se corrige el sesgo. Es el efecto directo del sesgo sobre la geometría del encuentro.
+      </p>
+      <div style="display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; font-size: 13px;">
+        <div>
+          <div class="text-mono delta-pos" style="font-size: 16px; margin-bottom: 6px;">ALEJA (+km)</div>
+          <p>La corrección aleja el objeto de la Tierra. El sesgo lo hacía parecer más cercano.</p>
+        </div>
+        <div>
+          <div class="text-mono delta-neg" style="font-size: 16px; margin-bottom: 6px;">ACERCA (−km)</div>
+          <p>La corrección acerca el objeto. El sesgo subestimaba la cercanía real.</p>
+        </div>
+        <div>
+          <div class="text-mono text-impact" style="font-size: 16px; margin-bottom: 6px;">CRÍTICO</div>
+          <p>IP alta o aproximación &lt;5 LD: marcado para Monte Carlo de alta densidad.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filtrar('todos')">Todos</button>
+      <button class="filter-btn" onclick="filtrar('aleja')">Aleja</button>
+      <button class="filter-btn" onclick="filtrar('acerca')">Acerca</button>
+      <button class="filter-btn" onclick="filtrar('critico')">Solo críticos</button>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card" style="overflow-x: auto;">
+      <table class="data-table" id="tablaResultados">
+        <thead>
+          <tr>
+            <th>Designación</th>
+            <th>IP Sentry</th>
+            <th>Aprox. orig. (LD)</th>
+            <th>Aprox. corr. (LD)</th>
+            <th>Desplazamiento (km)</th>
+            <th>Dirección</th>
+            <th>Año aprox.</th>
+            <th>Crítico</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set objetos = data.get('objetos', []) %}
+          {% if objetos %}
+            {% for obj in objetos %}
+            <tr class="fila-objeto"
+                data-direccion="{{ obj.get('direccion','')|lower }}"
+                data-critico="{{ 'si' if obj.get('critico') else 'no' }}">
+              <td class="text-mono text-data">{{ obj.get('des', '—') }}</td>
+              <td class="text-mono">{{ '%.2e'|format(obj.ip_actual) if obj.get('ip_actual') else '—' }}</td>
+              <td class="text-mono">{{ '%.2f'|format(obj.dist_min_orig_ld) if obj.get('dist_min_orig_ld') is not none else '—' }}</td>
+              <td class="text-mono">{{ '%.2f'|format(obj.dist_min_corr_ld) if obj.get('dist_min_corr_ld') is not none else '—' }}</td>
+              <td class="text-mono {% if obj.get('desplaz_km', 0) > 0 %}delta-pos{% elif obj.get('desplaz_km', 0) < 0 %}delta-neg{% endif %}">
+                {{ '%+.0f'|format(obj.desplaz_km) if obj.get('desplaz_km') is not none else '—' }}
+              </td>
+              <td>
+                {% if obj.get('direccion') == 'ALEJA' %}
+                  <span class="badge badge-orange">↑ ALEJA</span>
+                {% elif obj.get('direccion') == 'ACERCA' %}
+                  <span class="badge badge-blue">↓ ACERCA</span>
+                {% else %}
+                  <span class="badge badge-green">= IGUAL</span>
+                {% endif %}
+              </td>
+              <td class="text-mono text-dim">{{ obj.get('anio_aprox', '—') }}</td>
+              <td>
+                {% if obj.get('critico') %}
+                  <span class="badge badge-red">Sí</span>
+                {% else %}
+                  <span class="text-dim" style="font-size: 12px;">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+          <tr><td colspan="8" style="text-align:center; padding: 48px; color: var(--moonlight);">
+            El pipeline está procesando. Los resultados aparecerán al completar la etapa de análisis.
+          </td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card mt-32" style="font-size: 13px; color: var(--moonlight);">
+      <div class="card-title">Notas metodológicas</div>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px;">
+        <li>• Sesgo aplicado: {{ data.get('resumen',{}).get('sesgo_mas', 30) }} mas (valor central del rango 20–40 mas de Rubin 2026)</li>
+        <li>• Propagación orbital: 200 años con ASSIST (JPL DE441) o REBOUND IAS15</li>
+        <li>• Métrica: desplazamiento de la distancia mínima de aproximación a la Tierra (km y distancias lunares)</li>
+        <li>• Objetos críticos: reservados para Monte Carlo de alta densidad (etapa 04)</li>
+        <li>• LD = distancia lunar = 384.400 km</li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function filtrar(tipo) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.fila-objeto').forEach(fila => {
+    const dir = fila.dataset.direccion;
+    const crit = fila.dataset.critico === 'si';
+    let mostrar = true;
+    if (tipo === 'aleja')   mostrar = dir === 'aleja';
+    if (tipo === 'acerca')  mostrar = dir === 'acerca';
+    if (tipo === 'critico') mostrar = crit;
+    fila.style.display = mostrar ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

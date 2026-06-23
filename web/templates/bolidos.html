@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Análisis de Bólidos — ASTRO-SCIENCE{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section style="padding-top: 48px;">
+    <div class="section-header">
+      <div>
+        <h1>Discrepancia bólidos / modelos</h1>
+        <p class="text-dim mt-8">
+          Los sensores militares registran ~13× más impactos de 10m+ que los modelos telescópicos.
+          ¿Por qué? ¿Varía por tipo orbital o región del cielo?
+        </p>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid-4" style="margin-bottom: 32px;">
+      <div class="card stat-block">
+        <div class="stat-number red">1 / 3 años</div>
+        <div class="stat-label">Tasa observada (CNEOS) D&gt;10m</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number">1 / 40 años</div>
+        <div class="stat-label">Predicción NEOMOD3</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number orange">×13</div>
+        <div class="stat-label">Factor de discrepancia</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number purple">1.1 dex</div>
+        <div class="stat-label">log₁₀(observado/modelo)</div>
+      </div>
+    </div>
+
+    <!-- Contexto científico -->
+    <div class="card" style="margin-bottom: 32px;">
+      <div class="card-title">Contexto científico</div>
+      <div style="display: grid; grid-template-columns: repeat(2,1fr); gap: 32px; font-size: 14px;">
+        <div>
+          <h3 style="margin-bottom: 10px; color: var(--starlight);">¿Qué son los datos de bólidos?</h3>
+          <p>La base de datos NASA/CNEOS recoge las detecciones de bólidos
+          (meteoros muy brillantes) por sensores militares de EEUU. Operativa
+          desde 1994, captura prácticamente todos los eventos con diámetro &gt;1m.
+          Son 343+ eventos hasta 2026 con energía, posición y velocidad.</p>
+        </div>
+        <div>
+          <h3 style="margin-bottom: 10px; color: var(--starlight);">¿Qué predice NEOMOD3?</h3>
+          <p>NEOMOD3 (Nesvorný et al. 2024) es el modelo debiased más reciente de
+          la distribución orbital de NEOs. Para D&gt;10m predice ~1 impacto cada
+          40 años. Los datos de bólidos muestran ~1 cada 3 años. La diferencia
+          implica una población desconocida de objetos pequeños.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de tasas por diámetro -->
+    {% set tasas = data.get('tasas_bolidos', []) %}
+    {% if tasas %}
+    <div class="section-header mt-32">
+      <h2 class="section-title">Tasas de impacto por bin de diámetro</h2>
+      <span class="section-sub">Observadas (CNEOS) vs. predichas (NEOMOD3)</span>
+    </div>
+    <div class="card" style="overflow-x: auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Diámetro</th>
+            <th>N eventos (CNEOS)</th>
+            <th>Tasa obs. (/año)</th>
+            <th>Tasa NEOMOD3 (/año)</th>
+            <th>Factor</th>
+            <th>Significativo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in tasas %}
+          <tr>
+            <td class="text-mono">{{ t.rango_diametro_min_m|int }}–{{ t.rango_diametro_max_m|int }} m</td>
+            <td class="text-mono">{{ t.n_eventos }}</td>
+            <td class="text-mono text-data">{{ '%.4f'|format(t.tasa_por_ano) if t.tasa_por_ano else '—' }}</td>
+            <td class="text-mono">{{ '%.4f'|format(t.tasa_neomod3) if t.tasa_neomod3 else '—' }}</td>
+            <td class="text-mono">
+              {% if t.factor_discrepancia %}
+                {% if t.factor_discrepancia > 5 %}
+                  <span class="text-impact">×{{ '%.1f'|format(t.factor_discrepancia) }}</span>
+                {% elif t.factor_discrepancia > 2 %}
+                  <span class="text-hazard">×{{ '%.1f'|format(t.factor_discrepancia) }}</span>
+                {% else %}
+                  ×{{ '%.1f'|format(t.factor_discrepancia) }}
+                {% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if t.p_valor and t.p_valor < 0.05 %}
+                <span class="badge badge-orange">p={{ '%.3f'|format(t.p_valor) }}</span>
+              {% elif t.p_valor %}
+                <span class="text-dim" style="font-size: 12px;">p={{ '%.2f'|format(t.p_valor) }}</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center; padding: 48px; color: var(--moonlight);">
+      Los datos de tasas de impacto están siendo calculados por el pipeline.
+    </div>
+    {% endif %}
+
+    <!-- Figura (si ya existe) -->
+    <div class="section-header mt-32">
+      <h2 class="section-title">Visualización</h2>
+    </div>
+    <div class="card" style="text-align: center; padding: 32px;">
+      <img src="/figuras/figura3_bolidos_vs_neomod3.png"
+           alt="Tasa de impacto bólidos vs NEOMOD3"
+           style="max-width: 100%; border-radius: 4px;"
+           onerror="this.parentElement.innerHTML='<p class=\'text-dim\'>La figura se generará al completarse el análisis estadístico.</p>'">
+    </div>
+
+    <!-- Referencias -->
+    <div class="card mt-32" style="font-size: 13px; color: var(--moonlight);">
+      <div class="card-title">Referencias</div>
+      <ul style="list-style: none; display: flex; flex-direction: column; gap: 6px;">
+        <li>• Brown, P.G. et al. (2002). The flux of small near-Earth objects colliding with the Earth. <em>Nature</em>.</li>
+        <li>• Chow, I. & Brown, P.G. (2025). Decameter-sized Earth impactors — I: Orbital properties. <em>Icarus</em>.</li>
+        <li>• Nesvorný, D. et al. (2024). NEOMOD3: The debiased size distribution of near-Earth objects. <em>AJ</em>.</li>
+        <li>• NASA/CNEOS Fireball and Bolide Reports: <a href="https://cneos.jpl.nasa.gov/fireballs/" target="_blank">cneos.jpl.nasa.gov/fireballs/</a></li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

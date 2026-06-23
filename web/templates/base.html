@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ASTRO-SCIENCE — Defensa Planetaria{% endblock %}</title>
+
+  <!-- IBM Plex Mono para datos; Space Grotesk para texto; nada genérico -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600&family=IBM+Plex+Mono:wght@300;400;600&family=Space+Mono&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Tokens de diseño ─────────────────────────────────────── */
+    :root {
+      --space:      #050A14;        /* Vacío del espacio profundo   */
+      --nebula:     #0D1B2E;        /* Fondo de tarjetas            */
+      --corona:     #1B2F4B;        /* Bordes y separadores         */
+      --starlight:  #E8F4FD;        /* Texto principal              */
+      --moonlight:  #8BAFC8;        /* Texto secundario             */
+      --impact:     #FF4D4D;        /* Rojo impacto — alerta        */
+      --hazard:     #FF9500;        /* Naranja peligro              */
+      --safe:       #30D158;        /* Verde sin riesgo             */
+      --data:       #64D2FF;        /* Azul datos / cifras clave    */
+      --accent:     #BF5AF2;        /* Violeta acento — lo único    */
+      --mono:       'IBM Plex Mono', monospace;
+      --sans:       'Space Grotesk', sans-serif;
+      --radius:     4px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--space);
+      color: var(--starlight);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* ── Fondo de estrellas (sutil, no distrae) ──────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 20% 30%, rgba(100,210,255,.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 10%, rgba(200,200,255,.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 50% 80%, rgba(100,210,255,.2) 0%, transparent 100%),
+        radial-gradient(1px 1px at 10% 60%, rgba(200,200,255,.2) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 70%, rgba(191,90,242,.3) 0%, transparent 100%);
+    }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+    /* ── Barra de navegación ─────────────────────────────────── */
+    nav {
+      border-bottom: 1px solid var(--corona);
+      padding: 16px 0;
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(5,10,20,.92);
+      backdrop-filter: blur(12px);
+    }
+    .nav-inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; gap: 32px;
+    }
+    .nav-brand {
+      font-family: var(--mono); font-size: 13px; font-weight: 600;
+      color: var(--data); text-decoration: none; letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .nav-brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 24px; margin-left: auto; }
+    .nav-links a {
+      font-size: 13px; color: var(--moonlight); text-decoration: none;
+      letter-spacing: .05em; transition: color .2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--starlight); }
+    .nav-badge {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px;
+      border-radius: 2px; background: var(--accent); color: white;
+      margin-left: 6px;
+    }
+
+    /* ── Cards ───────────────────────────────────────────────── */
+    .card {
+      background: var(--nebula);
+      border: 1px solid var(--corona);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-title {
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      color: var(--moonlight); text-transform: uppercase; letter-spacing: .12em;
+      margin-bottom: 16px;
+    }
+
+    /* ── Cifras de datos ─────────────────────────────────────── */
+    .stat-block { text-align: center; }
+    .stat-number {
+      font-family: var(--mono); font-size: 42px; font-weight: 600;
+      color: var(--data); line-height: 1;
+    }
+    .stat-number.red  { color: var(--impact);  }
+    .stat-number.orange { color: var(--hazard); }
+    .stat-number.green  { color: var(--safe);   }
+    .stat-number.purple { color: var(--accent); }
+    .stat-label {
+      font-size: 12px; color: var(--moonlight);
+      text-transform: uppercase; letter-spacing: .08em;
+      margin-top: 6px;
+    }
+
+    /* ── Tabla de datos ──────────────────────────────────────── */
+    .data-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+    .data-table th {
+      text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--corona);
+      color: var(--moonlight); font-weight: 400; font-size: 11px;
+      text-transform: uppercase; letter-spacing: .1em;
+    }
+    .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(27,47,75,.6); }
+    .data-table tr:hover td { background: rgba(27,47,75,.5); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 2px;
+      font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    }
+    .badge-red    { background: rgba(255,77,77,.2);  color: var(--impact); }
+    .badge-orange { background: rgba(255,149,0,.2);  color: var(--hazard); }
+    .badge-green  { background: rgba(48,209,88,.2);  color: var(--safe);   }
+    .badge-purple { background: rgba(191,90,242,.2); color: var(--accent); }
+    .badge-blue   { background: rgba(100,210,255,.15); color: var(--data); }
+
+    /* ── Grids ───────────────────────────────────────────────── */
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 24px; }
+    @media (max-width: 768px) {
+      .grid-4 { grid-template-columns: repeat(2,1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Sections ────────────────────────────────────────────── */
+    section { padding: 48px 0; }
+    .section-header {
+      display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px;
+      border-bottom: 1px solid var(--corona); padding-bottom: 16px;
+    }
+    .section-title { font-size: 20px; font-weight: 600; }
+    .section-sub   { font-size: 13px; color: var(--moonlight); font-family: var(--mono); }
+
+    /* ── Indicador de estado ─────────────────────────────────── */
+    .status-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; margin-right: 6px;
+      animation: pulse 2s infinite;
+    }
+    .status-dot.green  { background: var(--safe); }
+    .status-dot.orange { background: var(--hazard); }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: .4; }
+    }
+
+    /* ── Tipografía ──────────────────────────────────────────── */
+    h1 { font-size: 32px; font-weight: 600; line-height: 1.2; }
+    h2 { font-size: 22px; font-weight: 600; }
+    h3 { font-size: 16px; font-weight: 600; }
+    p  { color: var(--moonlight); }
+    a  { color: var(--data); }
+    code { font-family: var(--mono); font-size: .9em; color: var(--accent); }
+
+    /* ── Footer ──────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--corona); padding: 32px 0;
+      font-family: var(--mono); font-size: 12px; color: var(--moonlight);
+    }
+    .footer-inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* ── Utilidades ──────────────────────────────────────────── */
+    .text-mono   { font-family: var(--mono); }
+    .text-dim    { color: var(--moonlight); }
+    .text-data   { color: var(--data); }
+    .text-accent { color: var(--accent); }
+    .text-impact { color: var(--impact); }
+    .mt-8  { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mt-32 { margin-top: 32px; }
+    .mb-8  { margin-bottom: 8px; }
+    .mb-16 { margin-bottom: 16px; }
+  </style>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="/">ASTRO<span>-</span>SCIENCE</a>
+    <div class="nav-links">
+      <a href="/" {% if request.path == '/' %}class="active"{% endif %}>Panel</a>
+      <a href="/resultados" {% if request.path == '/resultados' %}class="active"{% endif %}>Sesgo Orbital</a>
+      <a href="/bolidos" {% if request.path == '/bolidos' %}class="active"{% endif %}>Bólidos</a>
+      <a href="/api/results" target="_blank">API JSON</a>
+      <a href="https://github.com" target="_blank">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+{% block content %}{% endblock %}
+
+<footer>
+  <div class="footer-inner">
+    <span>ASTRO-SCIENCE v1.0 — Pipeline de defensa planetaria</span>
+    <span>Datos: NASA Sentry-II · CNEOS · MPC · ESA Gaia</span>
+  </div>
+</footer>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

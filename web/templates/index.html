@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}ASTRO-SCIENCE — Panel de Defensa Planetaria{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- ── Hero ─────────────────────────────────────────────────── -->
+  <section style="padding-top: 64px; padding-bottom: 32px;">
+    <div style="max-width: 780px;">
+      <p class="text-mono" style="color: var(--accent); font-size: 12px;
+         text-transform: uppercase; letter-spacing: .15em; margin-bottom: 16px;">
+        Investigación abierta · Ciencia reproducible
+      </p>
+      <h1>¿Cuántos asteroides en la lista de riesgo<br>
+          <span class="text-data">tienen una IP incorrecta?</span></h1>
+      <p style="margin-top: 20px; font-size: 17px; color: var(--moonlight); max-width: 640px;">
+        El Observatorio Rubin identificó un sesgo sistemático de 20–40 milisegundos
+        de arco en los catálogos de órbitas de asteroides. Cuantificamos su efecto
+        sobre todas las probabilidades de impacto actuales de Sentry-II.
+      </p>
+      <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="/resultados"
+           style="display: inline-block; padding: 10px 20px; background: var(--data);
+                  color: var(--space); font-weight: 600; text-decoration: none;
+                  border-radius: 3px; font-size: 14px;">
+          Ver resultados
+        </a>
+        <a href="/api/results" target="_blank"
+           style="display: inline-block; padding: 10px 20px;
+                  border: 1px solid var(--corona); color: var(--starlight);
+                  text-decoration: none; border-radius: 3px; font-size: 14px;">
+          API JSON ↗
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── KPIs ──────────────────────────────────────────────────── -->
+  {% set resumen = data.get('resumen', {}) %}
+  <section style="padding: 0 0 48px;">
+    <div class="grid-4">
+      <div class="card stat-block">
+        <div class="stat-number">{{ resumen.get('objetos_analizados', '—') }}</div>
+        <div class="stat-label">Objetos Sentry analizados</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number {% if resumen.get('cambios_significativos',0) > 0 %}orange{% endif %}">
+          {{ resumen.get('cambios_significativos', '—') }}
+        </div>
+        <div class="stat-label">Cambios significativos de IP</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number purple">{{ resumen.get('sesgo_mas', '30') }} mas</div>
+        <div class="stat-label">Sesgo astrométrico aplicado</div>
+      </div>
+      <div class="card stat-block">
+        <div class="stat-number red">×13</div>
+        <div class="stat-label">Discrepancia bólidos/modelos D&gt;10m</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Estudios ───────────────────────────────────────────────── -->
+  <section>
+    <div class="grid-2">
+
+      <!-- Estudio 1 -->
+      <div class="card">
+        <div class="card-title">Estudio 1 — Sesgo Astrométrico Rubin</div>
+        <h3 style="margin-bottom: 12px;">Corrección de 20–40 mas en catálogos de asteroides</h3>
+        <p style="font-size: 14px; margin-bottom: 16px;">
+          Aplicamos la corrección del sesgo identificado por Rubin Observatory
+          (AAS 248, junio 2026) a todos los objetos de Sentry-II y recalculamos
+          sus probabilidades de impacto mediante propagación Monte Carlo de 200 años
+          con ASSIST+REBOUND.
+        </p>
+        <div style="display: flex; gap: 24px; margin-bottom: 16px;">
+          <div>
+            <div class="text-mono text-data" style="font-size: 24px;">200 yr</div>
+            <div class="text-dim" style="font-size: 12px;">Propagación</div>
+          </div>
+          <div>
+            <div class="text-mono text-data" style="font-size: 24px;">500</div>
+            <div class="text-dim" style="font-size: 12px;">Clones Monte Carlo</div>
+          </div>
+        </div>
+        <a href="/resultados" class="text-data" style="font-size: 13px;">
+          Ver tabla completa →
+        </a>
+      </div>
+
+      <!-- Estudio 2 -->
+      <div class="card">
+        <div class="card-title">Estudio 2 — Discrepancia Bólidos/Modelos</div>
+        <h3 style="margin-bottom: 12px;">Un orden de magnitud entre observación y predicción</h3>
+        <p style="font-size: 14px; margin-bottom: 16px;">
+          Los datos de bólidos (sensores militares EEUU, 1994–2026) muestran
+          ~1 impacto/3 años para objetos D&gt;10m. Los modelos telescópicos
+          (NEOMOD3) predicen ~1/40 años. Caracterizamos esta discrepancia por
+          bin de tamaño, tipo orbital y región del cielo.
+        </p>
+        <div style="display: flex; gap: 24px; margin-bottom: 16px;">
+          <div>
+            <div class="text-mono text-impact" style="font-size: 24px;">343+</div>
+            <div class="text-dim" style="font-size: 12px;">Bólidos CNEOS</div>
+          </div>
+          <div>
+            <div class="text-mono text-impact" style="font-size: 24px;">1.1 dex</div>
+            <div class="text-dim" style="font-size: 12px;">log₁₀ discrepancia</div>
+          </div>
+        </div>
+        <a href="/bolidos" class="text-data" style="font-size: 13px;">
+          Ver análisis →
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Hallazgos recientes ──────────────────────────────────── -->
+  {% set hallazgos = data.get('hallazgos', []) %}
+  {% if hallazgos %}
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Hallazgos recientes</h2>
+      <span class="section-sub">Generados automáticamente por el pipeline</span>
+    </div>
+    <div class="card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Descripción</th>
+            <th>Confianza</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in hallazgos[:10] %}
+          <tr>
+            <td>
+              <span class="badge {% if 'IMPACTO' in h.tipo %}badge-red
+                    {% elif 'DISCREPANCIA' in h.tipo %}badge-orange
+                    {% else %}badge-blue{% endif %}">
+                {{ h.tipo | replace('_', ' ') }}
+              </span>
+            </td>
+            <td style="max-width: 500px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              {{ h.titulo_corto }}
+            </td>
+            <td>
+              <span class="badge {% if h.nivel_confianza == 'ALTA' %}badge-green
+                    {% elif h.nivel_confianza == 'MEDIA' %}badge-blue
+                    {% else %}badge-purple{% endif %}">
+                {{ h.nivel_confianza }}
+              </span>
+            </td>
+            <td class="text-dim">{{ (h.fecha_deteccion | string)[:10] if h.fecha_deteccion else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ── Metodología ─────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Metodología y herramientas</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3,1fr); gap: 16px;">
+      {% for tool in [
+        ('GRSS', 'Gauss-Radau Small-body Simulator', 'Determinación orbital de precisión JPL. Makadia et al. (2025), PSJ 6, 85.'),
+        ('ASSIST', 'Ephemeris-quality integrator', 'Integración con efemérides JPL DE441 y efectos relativistas. Holman et al. (2023).'),
+        ('REBOUND', 'N-body integrator (IAS15)', 'Monte Carlo orbital con integrador de alta precisión. Rein & Liu (2012).'),
+        ('DuckDB', 'Analytical database', 'Base de datos analítica de alto rendimiento. Toda la trazabilidad de resultados.'),
+        ('NASA Sentry-II', 'Risk table reference', 'Tabla oficial de riesgo de impacto. CNEOS/JPL.'),
+        ('CNEOS Fireballs', 'Bolide database (1994–2026)', 'Datos de sensores militares EEUU. Prácticamente completo para D>1m.'),
+      ] %}
+      <div class="card" style="padding: 16px;">
+        <div class="text-mono text-data" style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">{{ tool[0] }}</div>
+        <div style="font-size: 12px; color: var(--starlight); margin-bottom: 4px;">{{ tool[1] }}</div>
+        <div style="font-size: 11px; color: var(--moonlight);">{{ tool[2] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ── Estado del pipeline ─────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <h2 class="section-title">Estado del pipeline</h2>
+      <span class="section-sub">
+        <span class="status-dot green"></span>
+        Última actualización: {{ data.get('ultima_actualizacion', 'En proceso')[:16] if data.get('ultima_actualizacion') else 'Iniciando...' }}
+      </span>
+    </div>
+    <div class="card">
+      <p style="font-size: 14px;">
+        El pipeline ejecuta automáticamente en el VPS cada semana.
+        Descarga MPCORB (~1.3M objetos), aplica la corrección del sesgo de Rubin,
+        propaga 200 años con ASSIST y actualiza esta página.
+        Código disponible en <a href="https://github.com" target="_blank">GitHub</a>.
+      </p>
+      <div style="margin-top: 16px; display: flex; gap: 16px; font-family: var(--mono); font-size: 12px;">
+        <a href="/api/status" class="text-data">GET /api/status</a>
+        <a href="/api/results" class="text-data">GET /api/results</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

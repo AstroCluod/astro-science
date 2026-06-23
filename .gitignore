@@ -1,0 +1,9 @@
+data/
+logs/
+*.log
+*.db
+config/telegram.env
+config/science.env
+__pycache__/
+*.pyc
+.env
